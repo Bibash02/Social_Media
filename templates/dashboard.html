@@ -1,0 +1,164 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Social Media Dashboard</title>
+  <link rel="stylesheet" href="{% static 'myapp/css/dashboard.css' %}">
+</head>
+<body>
+  <div class="container">
+
+    <!-- Sidebar -->
+    <div class="sidebar">
+      <div>
+        <div class="logo">Social Media</div>
+        <form method="GET" action="{% url 'search' %}">
+          <input type="text" name="q" class="search" placeholder = "Search users...">
+          <button type="submit">🔍</button>
+        </form>
+        <ul class="menu">
+          <li><a href="{% url 'dashboard' %}">Home</a></li>
+          <li>Messages</li>
+          <li>Notifications</li>
+          <li><a href="{% url 'setting' %}">Settings</a></li>
+          <li><a href="{% url 'signout' %}" class="logout-link">Logout</a></li>
+        </ul>
+      </div>
+        <div class="profile">
+          <img src="{% static 'myapp/images/pic2.jpg' %}" alt="profile" class="profile-img">
+          <span>{{ request.user.first_name }}</span>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main">
+
+      <!-- Story Upload -->
+      <div class="story-form">
+        <h3>Add Story</h3>
+        <form action="{% url 'upload_story' %}" method="post" enctype="multipart/form-data">
+          {% csrf_token %}
+          {{ story_form.as_p }}
+          <button type="submit">Add Story</button>
+        </form>
+      </div>
+
+      <!-- Post Upload -->
+      <div class="post-form">
+        <h3>Create Post</h3>
+        <form action="{% url 'upload_post' %}" method="post" enctype="multipart/form-data">
+          {% csrf_token %}
+          {{ post_form.as_p }}
+          <button type="submit">Post</button>
+        </form>
+      </div>
+
+      <!-- Stories -->
+      <div class="stories">
+        {% for story in stories %}
+          <div class="story">
+            <img src="{{ story.image.url }}" alt="story">
+            <small>{{ story.user.username }}</small>
+          </div>
+        {% empty %}
+          <p>No stories available.</p>
+        {% endfor %}
+      </div>
+
+      <!-- Posts -->
+      {% for post in posts %}
+      <div class="post">
+        <div class="post-header">
+          <img src="{% static 'myapp/images/pic2.jpg' %}" alt="profile" class="profile-img">
+          <span><strong>{{ post.author.username }}</strong> • {{ post.created_at|timesince }} ago</span>
+        </div>
+
+        {% if post.image %}
+          <img src="{{ post.image.url }}" class="post-image" alt="post image">
+        {% elif post.video %}
+          <video class="post-image" controls>
+            <source src="{{ post.video.url }}" type="video/mp4">
+          </video>
+        {% endif %}
+
+        <div class="post-actions">
+          <a href="{% url 'like_post' post.id %}">❤️</a> {{ post.total_likes }}
+        </div>
+
+        <div class="post-info">
+          <p><strong>{{ post.author.username }}</strong> {{ post.description }}</p>
+        </div>
+
+        <div class="comments">
+          {% for comment in post.comments.all %}
+            <p><strong>{{ comment.user.username }}</strong> {{ comment.content }}</p>
+          {% empty %}
+            <p>No comments yet.</p>
+          {% endfor %}
+
+          <!-- Comment Form -->
+          <form method="post" action="{% url 'add_comment' post.id %}">
+            {% csrf_token %}
+            <input type="text" name="content" placeholder="Add a comment...">
+            <button type="submit">Send</button>
+          </form>
+        </div>
+      </div>
+      {% endfor %}
+
+    </div>
+
+    <!-- Rightbar -->
+<div class="rightbar">
+
+  <!-- Current User Account Info -->
+  <a href="{% url 'profile' %}">
+    <div class="account">
+      {% if request.user.profile.profile_picture %}
+        <img src="{{ request.user.profile.profile_picture.url }}" alt="Profile Picture">
+      {% else %}
+        <img src="{% static 'myapp/images/pic1.jpg' %}" alt="Default Avatar">
+      {% endif %}
+      <div>
+        <strong>{{ request.user.username }}</strong>
+        <p>{{ request.user.first_name }}</p>
+      </div>
+    </div>
+  </a>
+
+  <!-- Users to Follow -->
+  <div class="suggestions">
+    <h4>Users</h4>
+    {% for user in users %}
+      <div class="suggestion">
+        <span>{{ user.first_name }}</span>
+        
+        {% if user.id in following %}
+          <a href="{% url 'follow' user.id %}">
+            <button class="unfollow-btn">Unfollow</button>
+          </a>
+        {% else %}
+          <a href="{% url 'follow' user.id %}">
+            <button class="follow-btn">Follow</button>
+          </a>
+        {% endif %}
+      </div>
+    {% empty %}
+      <p>No other users found.</p>
+    {% endfor %}
+  </div>
+
+  <!-- Trending Section -->
+  <div class="trending">
+    <h4>Trending</h4>
+    <p>#Django</p>
+    <p>#WebDev</p>
+    <p>#Python</p>
+  </div>
+</div>
+
+  </div>
+</body>
+</html>
